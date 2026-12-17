@@ -38,10 +38,10 @@ public class HybridSearchService {
         log.info("Running hybrid search with topK {}", topK);
 
         List<SemanticSearchResultDto> semanticResults = semanticSearchService
-                .search(new SemanticSearchRequest(request.query(), request.docType(), candidateK))
+                .search(new SemanticSearchRequest(request.query(), request.spaceId(), request.categoryId(), candidateK))
                 .results();
         List<SemanticSearchResultDto> keywordResults = keywordSearchService
-                .search(request.query(), request.docType(), candidateK);
+                .search(request.query(), request.spaceId(), request.categoryId(), candidateK);
 
         Map<Long, MutableScore> scores = new HashMap<>();
         for (SemanticSearchResultDto result : semanticResults) {
@@ -72,7 +72,10 @@ public class HybridSearchService {
                 result.chunkIndex(),
                 result.title(),
                 result.content(),
-                result.docType(),
+                result.spaceId(),
+                result.spaceName(),
+                result.categoryId(),
+                result.categoryName(),
                 score.semanticScore,
                 score.keywordScore,
                 finalScore

@@ -38,7 +38,7 @@ public class SemanticSearchService {
         log.info("Running semantic search with topK {}", topK);
         float[] embedding = embeddingService.embed(request.query());
         List<SemanticSearchResultDto> results = vectorSearchRepository
-                .searchSimilar(embedding, normalize(request.docType()), topK)
+                .searchSimilar(embedding, request.spaceId(), request.categoryId(), topK)
                 .stream()
                 .filter(result -> permissionService.canRead(null, result.documentId()))
                 .toList();
@@ -60,7 +60,4 @@ public class SemanticSearchService {
         return resolved;
     }
 
-    private String normalize(String value) {
-        return StringUtils.hasText(value) ? value.trim() : null;
-    }
 }

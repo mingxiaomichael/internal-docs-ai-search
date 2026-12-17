@@ -17,30 +17,35 @@ public class VectorSearchRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    public List<SemanticSearchResultDto> searchSimilar(float[] queryEmbedding, String docType, int topK) {
+    public List<SemanticSearchResultDto> searchSimilar(float[] queryEmbedding, UUID spaceId, UUID categoryId, int topK) {
         String sql = """
                 SELECT
                   id,
                   document_id,
+                  space_id,
+                  category_id,
                   chunk_index,
                   title,
                   content,
-                  doc_type,
+                  space_name,
+                  category_name,
                   1 - (embedding <=> CAST(? AS vector)) AS similarity
                 FROM document_chunks
                 WHERE embedding IS NOT NULL
-                  AND (CAST(? AS varchar) IS NULL OR doc_type = ?)
+                  AND (CAST(? AS uuid) IS NULL OR space_id = ?)
+                  AND (CAST(? AS uuid) IS NULL OR category_id = ?)
                 ORDER BY embedding <=> CAST(? AS vector)
                 LIMIT ?
                 """;
         String vector = toPgVector(queryEmbedding);
-        String normalizedDocType = org.springframework.util.StringUtils.hasText(docType) ? docType : null;
         return jdbcTemplate.query(
                 sql,
                 this::mapResult,
                 vector,
-                normalizedDocType,
-                normalizedDocType,
+                spaceId,
+                spaceId,
+                categoryId,
+                categoryId,
                 vector,
                 topK
         );
@@ -72,7 +77,10 @@ public class VectorSearchRepository {
                 rs.getInt("chunk_index"),
                 rs.getString("title"),
                 rs.getString("content"),
-                rs.getString("doc_type"),
+                UUID.fromString(rs.getString("space_id")),
+                rs.getString("space_name"),
+                UUID.fromString(rs.getString("category_id")),
+                rs.getString("category_name"),
                 rs.getDouble("similarity"),
                 0.0,
                 rs.getDouble("similarity")

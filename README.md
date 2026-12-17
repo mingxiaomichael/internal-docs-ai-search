@@ -9,7 +9,7 @@ Implemented for V1:
 - PostgreSQL schema managed by Flyway
 - REST APIs under `/api/documents`
 - REST APIs under `/api/spaces` and `/api/categories`
-- GraphQL APIs under `/graphql`
+- GraphQL APIs under `/api/graphql`
 - Document CRUD operations
 - Case-insensitive keyword search across title and content
 - Data-driven document taxonomy: `Space -> Category -> Document -> DocumentChunk`
@@ -180,3 +180,5 @@ mvn test
 ```
 
 Integration tests use Testcontainers with PostgreSQL.
+
+If Docker is running but Testcontainers skips the integration tests because the engine requires a newer API version, run `mvn -Dapi.version=1.44 verify`.
