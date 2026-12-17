@@ -1,10 +1,3 @@
-enum DocumentType {
-  REQUIREMENT
-  DEVELOPMENT
-  TEST
-  DEPLOYMENT
-}
-
 enum DocumentStatus {
   DRAFT
   REVIEW
@@ -12,10 +5,31 @@ enum DocumentStatus {
   ARCHIVED
 }
 
+type Space {
+  id: ID!
+  name: String!
+  description: String
+  createdAt: String!
+  updatedAt: String!
+}
+
+type Category {
+  id: ID!
+  spaceId: ID!
+  spaceName: String!
+  name: String!
+  description: String
+  createdAt: String!
+  updatedAt: String!
+}
+
 type Document {
   id: ID!
   title: String!
-  docType: DocumentType!
+  spaceId: ID!
+  spaceName: String!
+  categoryId: ID!
+  categoryName: String!
   content: String!
   status: DocumentStatus!
   author: String!
@@ -29,7 +43,10 @@ type SemanticSearchResult {
   chunkIndex: Int!
   title: String!
   content: String!
-  docType: String
+  spaceId: ID
+  spaceName: String
+  categoryId: ID
+  categoryName: String
   similarity: Float!
   keywordScore: Float!
   finalScore: Float!
@@ -37,7 +54,8 @@ type SemanticSearchResult {
 
 input SemanticSearchInput {
   query: String!
-  docType: String
+  spaceId: ID
+  categoryId: ID
   topK: Int
 }
 
@@ -55,13 +73,14 @@ type RagAnswer {
 
 input RagAnswerInput {
   question: String!
-  docType: String
+  spaceId: ID
+  categoryId: ID
   topK: Int
 }
 
 input CreateDocumentInput {
   title: String!
-  docType: DocumentType!
+  categoryId: ID!
   content: String!
   status: DocumentStatus!
   author: String!
@@ -69,17 +88,44 @@ input CreateDocumentInput {
 
 input UpdateDocumentInput {
   title: String!
-  docType: DocumentType!
+  categoryId: ID!
   content: String!
   status: DocumentStatus!
   author: String!
 }
 
+input CreateSpaceInput {
+  name: String!
+  description: String
+}
+
+input UpdateSpaceInput {
+  name: String!
+  description: String
+}
+
+input CreateCategoryInput {
+  spaceId: ID!
+  name: String!
+  description: String
+}
+
+input UpdateCategoryInput {
+  spaceId: ID!
+  name: String!
+  description: String
+}
+
 type Query {
+  space(id: ID!): Space!
+  spaces: [Space!]!
+  category(id: ID!): Category!
+  categories(spaceId: ID): [Category!]!
   document(id: ID!): Document!
   documents(
     keyword: String,
-    docType: DocumentType,
+    spaceId: ID,
+    categoryId: ID,
     status: DocumentStatus,
     author: String,
     page: Int = 0,
@@ -91,6 +137,12 @@ type Query {
 }
 
 type Mutation {
+  createSpace(input: CreateSpaceInput!): ID!
+  updateSpace(id: ID!, input: UpdateSpaceInput!): Space!
+  deleteSpace(id: ID!): Boolean!
+  createCategory(input: CreateCategoryInput!): ID!
+  updateCategory(id: ID!, input: UpdateCategoryInput!): Category!
+  deleteCategory(id: ID!): Boolean!
   createDocument(input: CreateDocumentInput!): ID!
   updateDocument(id: ID!, input: UpdateDocumentInput!): Document!
   deleteDocument(id: ID!): Boolean!

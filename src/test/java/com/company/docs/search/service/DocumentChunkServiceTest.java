@@ -2,9 +2,10 @@ package com.company.docs.search.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.company.docs.entity.Category;
 import com.company.docs.entity.Document;
 import com.company.docs.entity.DocumentStatus;
-import com.company.docs.entity.DocumentType;
+import com.company.docs.entity.Space;
 import com.company.docs.repository.DocumentRepository;
 import com.company.docs.search.config.ChunkingProperties;
 import com.company.docs.search.entity.DocumentChunk;
@@ -83,12 +84,23 @@ class DocumentChunkServiceTest {
         Document document = new Document();
         document.setId(UUID.randomUUID());
         document.setTitle("Deployment Guide");
-        document.setDocType(DocumentType.DEPLOYMENT);
+        document.setCategory(category());
         document.setStatus(DocumentStatus.PUBLISHED);
         document.setAuthor("Avery");
         document.setContent(content);
         document.setCreatedAt(LocalDateTime.now());
         document.setUpdatedAt(LocalDateTime.now());
         return document;
+    }
+
+    private Category category() {
+        Space space = new Space();
+        space.setId(UUID.randomUUID());
+        space.setName("Work");
+        Category category = new Category();
+        category.setId(UUID.randomUUID());
+        category.setSpace(space);
+        category.setName("Deployment");
+        return category;
     }
 }

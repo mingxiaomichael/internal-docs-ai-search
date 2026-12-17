@@ -21,12 +21,12 @@ class HybridSearchServiceTest {
         HybridSearchProperties properties = new HybridSearchProperties();
         HybridSearchService service = new HybridSearchService(semanticSearchService, keywordSearchService, properties);
         UUID documentId = UUID.randomUUID();
-        SemanticSearchRequest request = new SemanticSearchRequest("rollback", null, 10);
+        SemanticSearchRequest request = new SemanticSearchRequest("rollback", null, null, 10);
 
         SemanticSearchResultDto semanticOnly = result(documentId, 1L, 0.9, 0.0);
         SemanticSearchResultDto keywordBoosted = result(documentId, 2L, 0.4, 10.0);
         when(semanticSearchService.search(Mockito.any())).thenReturn(new SemanticSearchResponse(List.of(semanticOnly, keywordBoosted)));
-        when(keywordSearchService.search("rollback", null, 30)).thenReturn(List.of(keywordBoosted));
+        when(keywordSearchService.search("rollback", null, null, 30)).thenReturn(List.of(keywordBoosted));
 
         List<SemanticSearchResultDto> results = service.search(request).results();
 
@@ -42,7 +42,10 @@ class HybridSearchServiceTest {
                 0,
                 "Deployment Guide",
                 "Rollback steps",
-                "DEPLOYMENT",
+                UUID.randomUUID(),
+                "Work",
+                UUID.randomUUID(),
+                "Deployment",
                 semanticScore,
                 keywordScore,
                 semanticScore

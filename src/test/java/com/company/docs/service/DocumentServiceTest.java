@@ -9,15 +9,17 @@ import static org.mockito.Mockito.when;
 import com.company.docs.dto.CreateDocumentRequest;
 import com.company.docs.dto.DocumentResponse;
 import com.company.docs.dto.UpdateDocumentRequest;
+import com.company.docs.entity.Category;
 import com.company.docs.entity.Document;
 import com.company.docs.entity.DocumentStatus;
-import com.company.docs.entity.DocumentType;
 import com.company.docs.exception.DocumentNotFoundException;
 import com.company.docs.exception.InvalidPaginationException;
 import com.company.docs.exception.InvalidSearchCriteriaException;
 import com.company.docs.mapper.DocumentMapper;
+import com.company.docs.repository.CategoryRepository;
 import com.company.docs.repository.DocumentRepository;
 import com.company.docs.search.service.DocumentChunkService;
+import com.company.docs.entity.Space;
 import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
@@ -34,6 +36,9 @@ class DocumentServiceTest {
     private DocumentRepository documentRepository;
 
     @Mock
+    private CategoryRepository categoryRepository;
+
+    @Mock
     private DocumentMapper documentMapper;
 
     @Mock
@@ -45,9 +50,10 @@ class DocumentServiceTest {
     @Test
     void createsDocumentAndReturnsId() {
         UUID id = UUID.randomUUID();
+        Category category = category("Work", "Development");
         CreateDocumentRequest request = new CreateDocumentRequest(
                 "Redis Notes",
-                DocumentType.DEVELOPMENT,
+                category.getId(),
                 "Use PostgreSQL only in V1",
                 DocumentStatus.DRAFT,
                 "Michael"
@@ -55,7 +61,8 @@ class DocumentServiceTest {
         Document unsaved = new Document();
         Document saved = document(id);
 
-        when(documentMapper.toEntity(request)).thenReturn(unsaved);
+        when(categoryRepository.findById(category.getId())).thenReturn(Optional.of(category));
+        when(documentMapper.toEntity(request, category)).thenReturn(unsaved);
         when(documentRepository.save(unsaved)).thenReturn(saved);
 
         UUID result = documentService.createDocument(request);
@@ -90,9 +97,10 @@ class DocumentServiceTest {
     void updatesDocumentAfterFlushingTimestampCallbacks() {
         UUID id = UUID.randomUUID();
         Document document = document(id);
+        Category category = document.getCategory();
         UpdateDocumentRequest request = new UpdateDocumentRequest(
                 "Updated Redis Notes",
-                DocumentType.DEVELOPMENT,
+                category.getId(),
                 "Updated content",
                 DocumentStatus.REVIEW,
                 "Michael"
@@ -100,7 +108,10 @@ class DocumentServiceTest {
         DocumentResponse response = new DocumentResponse(
                 id,
                 "Updated Redis Notes",
-                DocumentType.DEVELOPMENT,
+                category.getSpace().getId(),
+                category.getSpace().getName(),
+                category.getId(),
+                category.getName(),
                 "Updated content",
                 DocumentStatus.REVIEW,
                 "Michael",
@@ -109,13 +120,14 @@ class DocumentServiceTest {
         );
 
         when(documentRepository.findById(id)).thenReturn(Optional.of(document));
+        when(categoryRepository.findById(category.getId())).thenReturn(Optional.of(category));
         when(documentRepository.saveAndFlush(document)).thenReturn(document);
         when(documentMapper.toResponse(document)).thenReturn(response);
 
         DocumentResponse result = documentService.updateDocument(id, request);
 
         assertThat(result).isEqualTo(response);
-        verify(documentMapper).updateEntity(document, request);
+        verify(documentMapper).updateEntity(document, request, category);
         verify(documentRepository).saveAndFlush(document);
         verify(documentChunkService).rebuildChunks(id);
     }
@@ -142,7 +154,7 @@ class DocumentServiceTest {
     void rejectsSearchKeywordAboveLimit() {
         String keyword = "a".repeat(256);
 
-        assertThatThrownBy(() -> documentService.searchDocuments(keyword, null, null, null, 0, 20))
+        assertThatThrownBy(() -> documentService.searchDocuments(keyword, null, null, null, null, 0, 20))
                 .isInstanceOf(InvalidSearchCriteriaException.class)
                 .hasMessage("Keyword must not exceed 255 characters");
 
@@ -153,12 +165,23 @@ class DocumentServiceTest {
         Document document = new Document();
         document.setId(id);
         document.setTitle("Redis Notes");
-        document.setDocType(DocumentType.DEVELOPMENT);
+        document.setCategory(category("Work", "Development"));
         document.setContent("Content");
         document.setStatus(DocumentStatus.DRAFT);
         document.setAuthor("Michael");
         document.setCreatedAt(LocalDateTime.now());
         document.setUpdatedAt(LocalDateTime.now());
         return document;
+    }
+
+    private Category category(String spaceName, String categoryName) {
+        Space space = new Space();
+        space.setId(UUID.randomUUID());
+        space.setName(spaceName);
+        Category category = new Category();
+        category.setId(UUID.randomUUID());
+        category.setSpace(space);
+        category.setName(categoryName);
+        return category;
     }
 }

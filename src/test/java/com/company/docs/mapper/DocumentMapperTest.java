@@ -4,9 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.company.docs.dto.CreateDocumentRequest;
 import com.company.docs.dto.UpdateDocumentRequest;
+import com.company.docs.entity.Category;
 import com.company.docs.entity.Document;
 import com.company.docs.entity.DocumentStatus;
-import com.company.docs.entity.DocumentType;
+import com.company.docs.entity.Space;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class DocumentMapperTest {
@@ -15,18 +17,19 @@ class DocumentMapperTest {
 
     @Test
     void mapsCreateRequestToEntity() {
+        Category category = category("Work", "Deployment");
         CreateDocumentRequest request = new CreateDocumentRequest(
                 "Payment Service Deployment",
-                DocumentType.DEPLOYMENT,
+                category.getId(),
                 "Deployment instructions",
                 DocumentStatus.DRAFT,
                 "Michael"
         );
 
-        Document document = mapper.toEntity(request);
+        Document document = mapper.toEntity(request, category);
 
         assertThat(document.getTitle()).isEqualTo("Payment Service Deployment");
-        assertThat(document.getDocType()).isEqualTo(DocumentType.DEPLOYMENT);
+        assertThat(document.getCategory()).isEqualTo(category);
         assertThat(document.getContent()).isEqualTo("Deployment instructions");
         assertThat(document.getStatus()).isEqualTo(DocumentStatus.DRAFT);
         assertThat(document.getAuthor()).isEqualTo("Michael");
@@ -35,19 +38,31 @@ class DocumentMapperTest {
     @Test
     void updatesEntityFromRequest() {
         Document document = new Document();
+        Category category = category("Work", "Test");
         UpdateDocumentRequest request = new UpdateDocumentRequest(
                 "Updated",
-                DocumentType.TEST,
+                category.getId(),
                 "Updated content",
                 DocumentStatus.REVIEW,
                 "Dana"
         );
 
-        mapper.updateEntity(document, request);
+        mapper.updateEntity(document, request, category);
 
         assertThat(document.getTitle()).isEqualTo("Updated");
-        assertThat(document.getDocType()).isEqualTo(DocumentType.TEST);
+        assertThat(document.getCategory()).isEqualTo(category);
         assertThat(document.getStatus()).isEqualTo(DocumentStatus.REVIEW);
         assertThat(document.getAuthor()).isEqualTo("Dana");
+    }
+
+    private Category category(String spaceName, String categoryName) {
+        Space space = new Space();
+        space.setId(UUID.randomUUID());
+        space.setName(spaceName);
+        Category category = new Category();
+        category.setId(UUID.randomUUID());
+        category.setSpace(space);
+        category.setName(categoryName);
+        return category;
     }
 }

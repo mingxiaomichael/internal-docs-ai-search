@@ -10,10 +10,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.company.docs.dto.CreateDocumentRequest;
 import com.company.docs.entity.DocumentStatus;
-import com.company.docs.entity.DocumentType;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -53,17 +53,20 @@ class DocumentApiIntegrationTest {
 
     @Test
     void createsRetrievesAndSearchesDocument() throws Exception {
-        String id = createDocument("Payment Service Deployment", DocumentType.DEPLOYMENT, DocumentStatus.DRAFT, "Michael");
+        String spaceName = "Work " + UUID.randomUUID();
+        UUID categoryId = createCategory(spaceName, "Deployment");
+        String id = createDocument("Payment Service Deployment", categoryId, DocumentStatus.DRAFT, "Michael");
 
         mockMvc.perform(get("/api/documents/{id}", id))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id", is(id)))
-                .andExpect(jsonPath("$.docType", is("DEPLOYMENT")))
+                .andExpect(jsonPath("$.spaceName", is(spaceName)))
+                .andExpect(jsonPath("$.categoryName", is("Deployment")))
                 .andExpect(jsonPath("$.author", is("Michael")));
 
         mockMvc.perform(get("/api/documents/search")
                         .param("keyword", "payment")
-                        .param("docType", "DEPLOYMENT")
+                        .param("categoryId", categoryId.toString())
                         .param("page", "0")
                         .param("size", "20"))
                 .andExpect(status().isOk())
@@ -73,9 +76,10 @@ class DocumentApiIntegrationTest {
 
     @Test
     void rejectsInvalidCreateRequest() throws Exception {
+        UUID categoryId = UUID.randomUUID();
         CreateDocumentRequest request = new CreateDocumentRequest(
                 "",
-                DocumentType.REQUIREMENT,
+                categoryId,
                 "Content",
                 DocumentStatus.DRAFT,
                 "Michael"
@@ -90,20 +94,23 @@ class DocumentApiIntegrationTest {
 
     @Test
     void supportsGraphqlDocumentQuery() throws Exception {
-        String id = createDocument("Redis Development Notes", DocumentType.DEVELOPMENT, DocumentStatus.PUBLISHED, "Avery");
+        String spaceName = "Work " + UUID.randomUUID();
+        UUID categoryId = createCategory(spaceName, "Development");
+        String id = createDocument("Redis Development Notes", categoryId, DocumentStatus.PUBLISHED, "Avery");
         String query = """
                 query($id: ID!) {
                   document(id: $id) {
                     id
                     title
-                    docType
+                    spaceName
+                    categoryName
                     status
                     author
                   }
                 }
                 """;
 
-        mockMvc.perform(post("/graphql")
+        mockMvc.perform(post("/api/graphql")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "query", query,
@@ -111,7 +118,8 @@ class DocumentApiIntegrationTest {
                         ))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.document.id", is(id)))
-                .andExpect(jsonPath("$.data.document.docType", is("DEVELOPMENT")))
+                .andExpect(jsonPath("$.data.document.spaceName", is(spaceName)))
+                .andExpect(jsonPath("$.data.document.categoryName", is("Development")))
                 .andExpect(jsonPath("$.data.document.status", is("PUBLISHED")));
     }
 
@@ -122,10 +130,34 @@ class DocumentApiIntegrationTest {
                 .andExpect(jsonPath("$.status", is("UP")));
     }
 
-    private String createDocument(String title, DocumentType type, DocumentStatus status, String author) throws Exception {
+    private UUID createCategory(String spaceName, String categoryName) throws Exception {
+        UUID spaceId = createResource("/api/spaces", Map.of(
+                "name", spaceName,
+                "description", spaceName + " documentation"
+        ));
+        return createResource("/api/categories", Map.of(
+                "spaceId", spaceId,
+                "name", categoryName,
+                "description", categoryName + " notes"
+        ));
+    }
+
+    private UUID createResource(String path, Map<String, Object> request) throws Exception {
+        MvcResult result = mockMvc.perform(post(path)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andExpect(header().exists("Location"))
+                .andReturn();
+
+        JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
+        return UUID.fromString(body.get("id").asText());
+    }
+
+    private String createDocument(String title, UUID categoryId, DocumentStatus status, String author) throws Exception {
         CreateDocumentRequest request = new CreateDocumentRequest(
                 title,
-                type,
+                categoryId,
                 "Deployment instructions include PostgreSQL migrations.",
                 status,
                 author

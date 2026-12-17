@@ -4,7 +4,6 @@ import com.company.docs.dto.CreateDocumentRequest;
 import com.company.docs.dto.DocumentResponse;
 import com.company.docs.dto.UpdateDocumentRequest;
 import com.company.docs.entity.DocumentStatus;
-import com.company.docs.entity.DocumentType;
 import com.company.docs.service.DocumentService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -34,7 +33,8 @@ public class DocumentGraphqlController {
     @QueryMapping
     public List<DocumentResponse> documents(
             @Argument String keyword,
-            @Argument DocumentType docType,
+            @Argument UUID spaceId,
+            @Argument UUID categoryId,
             @Argument DocumentStatus status,
             @Argument String author,
             @Argument Integer page,
@@ -42,7 +42,8 @@ public class DocumentGraphqlController {
     ) {
         Page<DocumentResponse> documents = documentService.searchDocuments(
                 keyword,
-                docType,
+                spaceId,
+                categoryId,
                 status,
                 author,
                 page == null ? 0 : page,

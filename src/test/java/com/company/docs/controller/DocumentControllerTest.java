@@ -14,7 +14,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.company.docs.dto.DocumentResponse;
 import com.company.docs.dto.UpdateDocumentRequest;
 import com.company.docs.entity.DocumentStatus;
-import com.company.docs.entity.DocumentType;
 import com.company.docs.exception.GlobalExceptionHandler;
 import com.company.docs.service.DocumentService;
 import java.time.LocalDateTime;
@@ -54,10 +53,15 @@ class DocumentControllerTest {
     @Test
     void updatesDocumentWithCaseInsensitiveEnumValues() throws Exception {
         UUID id = UUID.randomUUID();
+        UUID spaceId = UUID.randomUUID();
+        UUID categoryId = UUID.randomUUID();
         DocumentResponse response = new DocumentResponse(
                 id,
                 "The Second Document",
-                DocumentType.TEST,
+                spaceId,
+                "Work",
+                categoryId,
+                "Test",
                 "Some features need to be completed!",
                 DocumentStatus.DRAFT,
                 "Michael",
@@ -78,11 +82,11 @@ class DocumentControllerTest {
         return """
                 {
                   "title": "The Second Document",
-                  "docType": "TEST",
+                  "categoryId": "%s",
                   "content": "Some features need to be completed!",
                   "status": "%s",
                   "author": "Michael"
                 }
-                """.formatted(status);
+                """.formatted(UUID.randomUUID(), status);
     }
 }

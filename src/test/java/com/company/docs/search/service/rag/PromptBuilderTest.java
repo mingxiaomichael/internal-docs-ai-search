@@ -21,7 +21,10 @@ class PromptBuilderTest {
                 0,
                 "Deployment Guide",
                 "Rollback by restoring the previous release.",
-                "DEPLOYMENT",
+                UUID.randomUUID(),
+                "Work",
+                UUID.randomUUID(),
+                "Deployment",
                 0.9,
                 0.0,
                 0.9
