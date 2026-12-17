@@ -52,7 +52,8 @@ public class RagService {
         log.info("Generating RAG answer with topK {}", topK);
         List<SemanticSearchResultDto> chunks = hybridSearchService.search(new SemanticSearchRequest(
                 request.question(),
-                request.docType(),
+                request.spaceId(),
+                request.categoryId(),
                 topK
         )).results().stream()
                 .filter(result -> permissionService.canRead(null, result.documentId()))
